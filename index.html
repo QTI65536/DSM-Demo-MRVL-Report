@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRVL — DSM Engine V4.1 Analysis | June 7, 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f5f4f0;
+  --bg2:#ffffff;
+  --bg3:#f0ede8;
+  --bg4:#e8e4de;
+  --border:#d8d3cc;
+  --border-hi:#bfb9b0;
+  --text:#1a1814;
+  --muted:#6b6560;
+  --faint:#a09890;
+  --amber:#b87008;
+  --amber-lo:#fdf3e0;
+  --amber-mid:#fae8be;
+  --amber-hi:#92560a;
+  --teal:#0e7a5a;
+  --teal-lo:#e4f5ee;
+  --teal-mid:#c0e8d8;
+  --teal-hi:#0a5e44;
+  --red:#b82c1e;
+  --red-lo:#fdecea;
+  --red-hi:#962318;
+  --blue:#1a5c9a;
+  --blue-lo:#e6f0fa;
+  --blue-hi:#144882;
+  --green-hi:#166534;
+  --display:'Bebas Neue',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+
+html{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+body{max-width:900px;margin:0 auto;padding:2rem 1.5rem 6rem}
+
+/* ─── HEADER ─────────────────────────────── */
+.page-header{border-bottom:1px solid var(--border);padding-bottom:2rem;margin-bottom:2.5rem;position:relative}
+.engine-tag{font-size:10px;letter-spacing:.15em;color:var(--amber);text-transform:uppercase;margin-bottom:.75rem;font-weight:500}
+.ticker-row{display:flex;align-items:flex-end;gap:1.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.ticker{font-family:var(--display);font-size:72px;line-height:1;color:var(--text);letter-spacing:.02em}
+.ticker-name{font-family:var(--sans);font-size:14px;color:var(--muted);font-weight:300;padding-bottom:10px}
+.price-block{margin-left:auto;text-align:right;padding-bottom:8px}
+.price-big{font-family:var(--display);font-size:42px;color:var(--text);line-height:1}
+.price-change{font-size:11px;color:var(--red-hi);letter-spacing:.05em;margin-top:2px}
+.price-date{font-size:10px;color:var(--faint);margin-top:2px}
+.meta-row{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.meta-row span{display:flex;align-items:center;gap:.4rem}
+.meta-row span::before{content:'';display:inline-block;width:4px;height:4px;background:var(--faint);border-radius:50%}
+.meta-row span:first-child::before{display:none}
+.verdict-strip{margin-top:1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.verdict-pill{font-family:var(--display);font-size:28px;letter-spacing:.08em;padding:.3rem 1.2rem;border:1px solid var(--amber);color:var(--amber-hi);background:var(--amber-lo)}
+.class-pill{font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .9rem;border:1px solid var(--border-hi);color:var(--muted)}
+.breach-flag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:.35rem .9rem;border:1px solid var(--red);color:var(--red-hi);background:var(--red-lo)}
+
+/* ─── SECTION ────────────────────────────── */
+.section{margin-bottom:3rem}
+.section-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:1rem;display:flex;align-items:center;gap:.75rem}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ─── STAT GRID ──────────────────────────── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--border);border:1px solid var(--border)}
+.stat{background:var(--bg2);padding:.9rem 1rem}
+.stat-lbl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:.4rem}
+.stat-val{font-family:var(--display);font-size:26px;color:var(--text);line-height:1.1}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:.25rem}
+.stat-val.amber{color:var(--amber-hi)}
+.stat-val.red{color:var(--red-hi)}
+.stat-val.teal{color:var(--teal-hi)}
+
+/* ─── TABLE ──────────────────────────────── */
+.dsm-table{width:100%;border-collapse:collapse}
+.dsm-table th{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:400;padding:.6rem .8rem;border-bottom:1px solid var(--border);text-align:left;font-family:var(--mono)}
+.dsm-table td{padding:.65rem .8rem;border-bottom:1px solid var(--border);font-size:12px;vertical-align:top;line-height:1.5}
+.dsm-table tr:last-child td{border-bottom:none}
+.dsm-table tr:hover td{background:var(--bg3)}
+.dsm-table .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ─── BADGE ──────────────────────────────── */
+.badge{display:inline-block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .6rem;font-weight:500}
+.b-amber{border:1px solid var(--amber);color:var(--amber-hi);background:var(--amber-lo)}
+.b-teal{border:1px solid var(--teal);color:var(--teal-hi);background:var(--teal-lo)}
+.b-red{border:1px solid var(--red);color:var(--red-hi);background:var(--red-lo)}
+.b-blue{border:1px solid var(--blue);color:var(--blue-hi);background:var(--blue-lo)}
+.b-gray{border:1px solid var(--border-hi);color:var(--muted);background:var(--bg3)}
+.b-green{border:1px solid #166534;color:var(--green-hi);background:#dcfce7}
+
+/* ─── GATE ROWS ──────────────────────────── */
+.gate{display:grid;grid-template-columns:90px 1fr 100px;gap:1rem;align-items:start;padding:1rem;background:var(--bg2);border:1px solid var(--border);margin-bottom:6px}
+.gate:hover{border-color:var(--border-hi)}
+.gate-num{font-family:var(--display);font-size:13px;letter-spacing:.1em;color:var(--faint)}
+.gate-num span{display:block;font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:.08em;margin-top:2px;text-transform:uppercase}
+.gate-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:.4rem;letter-spacing:.02em;font-family:var(--sans)}
+.gate-body{font-size:11px;color:var(--muted);line-height:1.7}
+.gate-body strong{color:var(--text);font-weight:400}
+.gate-status{text-align:right;padding-top:2px}
+
+/* ─── IRR BARS ───────────────────────────── */
+.irr-row{display:grid;grid-template-columns:160px 1fr 70px;gap:.75rem;align-items:center;margin-bottom:.6rem}
+.irr-label{font-size:11px;color:var(--muted)}
+.irr-track{height:4px;background:var(--bg4);position:relative}
+.irr-fill{height:100%;position:absolute;left:0;top:0;transition:width .6s ease}
+.irr-val{font-size:12px;font-family:var(--mono);text-align:right}
+.hurdle-marker{position:absolute;left:87.5%;top:-4px;width:1px;height:12px;background:var(--border-hi)}
+
+/* ─── STEEL MAN TABLE ────────────────────── */
+.sm-table-wrap{overflow-x:auto}
+.sm-table{width:100%;border-collapse:collapse;min-width:700px}
+.sm-table th{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:.7rem .9rem;border-bottom:1px solid var(--border);text-align:left}
+.sm-table td{padding:.75rem .9rem;border-bottom:1px solid var(--border);font-size:11px;line-height:1.65;vertical-align:top;color:var(--muted)}
+.sm-table td:first-child{color:var(--text)}
+.sm-table tr:last-child td{border-bottom:none}
+
+/* ─── AA BOX ─────────────────────────────── */
+.aa-entry{border-left:2px solid var(--red);padding:.75rem 1rem;margin-bottom:.75rem;background:var(--bg2)}
+.aa-entry-title{font-size:11px;color:var(--red-hi);margin-bottom:.35rem;letter-spacing:.03em;font-family:var(--sans);font-weight:500}
+.aa-entry-body{font-size:11px;color:var(--muted);line-height:1.7}
+
+/* ─── STRIKE TIERS ───────────────────────── */
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)}
+.tier{background:var(--bg2);padding:1.25rem 1rem}
+.tier.mos{border-top:2px solid var(--teal)}
+.tier.spec{border-top:2px solid var(--amber)}
+.tier.platform{border-top:2px solid var(--blue-hi)}
+.tier-tag{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:.5rem}
+.tier-price{font-family:var(--display);font-size:32px;color:var(--text);line-height:1;margin-bottom:.5rem}
+.tier.mos .tier-price{color:var(--teal-hi)}
+.tier.spec .tier-price{color:var(--amber-hi)}
+.tier.platform .tier-price{color:var(--blue-hi)}
+.tier-irr{font-size:10px;color:var(--muted);margin-bottom:.75rem;font-family:var(--mono)}
+.tier-detail{font-size:10px;color:var(--faint);line-height:1.6}
+.tier-detail strong{color:var(--muted)}
+.tier-trigger{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)}
+.tier-trigger-lbl{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:.3rem}
+.tier-trigger-body{font-size:10px;color:var(--faint);line-height:1.5}
+
+/* ─── TRI-LINE ───────────────────────────── */
+.tri-line{margin-bottom:1rem;border:1px solid var(--border);background:var(--bg2)}
+.tri-line-header{display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-bottom:1px solid var(--border)}
+.tri-line-tag{font-family:var(--display);font-size:16px;letter-spacing:.15em;min-width:90px}
+.tl-engine{color:var(--teal-hi)}
+.tl-friction{color:var(--amber-hi)}
+.tl-exit{color:var(--red-hi)}
+.tri-line-body{padding:.9rem 1rem;font-size:12px;color:var(--muted);line-height:1.75}
+.tri-line-body strong{color:var(--text);font-weight:400}
+
+/* ─── SP500 BOX ──────────────────────────── */
+.sp500-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border)}
+.sp500-side{background:var(--bg2);padding:1.25rem}
+.sp500-side-title{font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem}
+.sp500-side.bull .sp500-side-title{color:var(--teal-hi)}
+.sp500-side.bear .sp500-side-title{color:var(--red-hi)}
+.sp500-side-body{font-size:11px;color:var(--muted);line-height:1.7}
+
+/* ─── OVERRIDE LOG ───────────────────────── */
+.override{padding:.9rem 1rem;border:1px solid var(--border);margin-bottom:6px;display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--bg2)}
+.override-tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);padding-top:1px}
+.override-body{font-size:11px;color:var(--muted);line-height:1.65}
+.override-body strong{color:var(--text);font-weight:400}
+
+/* ─── SAFETY SCORE ───────────────────────── */
+.safety-components{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);margin-bottom:1rem}
+.sc-row{background:var(--bg2);padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center}
+.sc-label{font-size:11px;color:var(--muted)}
+.sc-val{font-family:var(--mono);font-size:13px;font-weight:500}
+.sc-val.pos{color:var(--teal-hi)}
+.sc-val.neg{color:var(--red-hi)}
+.sc-val.zero{color:var(--faint)}
+.sc-val.base{color:var(--text)}
+.score-final{background:var(--bg3);border:1px solid var(--amber);padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center;margin-top:1px}
+.score-final-label{font-size:11px;color:var(--muted)}
+.score-final-val{font-family:var(--display);font-size:36px;color:var(--amber-hi)}
+
+/* ─── DISCLAIMER ─────────────────────────── */
+.disclaimer{margin-top:4rem;padding:1.25rem;border:1px solid var(--border);background:var(--bg2)}
+.disclaimer-title{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);margin-bottom:.6rem}
+.disclaimer-body{font-size:10px;color:var(--faint);line-height:1.7}
+
+/* ─── FOOTER ─────────────────────────────── */
+.page-footer{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+.footer-brand{font-family:var(--display);font-size:14px;letter-spacing:.15em;color:var(--faint)}
+.footer-meta{font-size:10px;color:var(--faint);text-align:right}
+
+/* ─── CALLOUT ────────────────────────────── */
+.callout{padding:.9rem 1.1rem;border-left:3px solid var(--amber);background:var(--amber-lo);margin-bottom:1rem;font-size:11px;color:var(--muted);line-height:1.65}
+.callout strong{color:var(--amber-hi)}
+.callout.info{border-left-color:var(--blue);background:var(--blue-lo)}
+.callout.info strong{color:var(--blue-hi)}
+.callout.danger{border-left-color:var(--red);background:var(--red-lo)}
+.callout.danger strong{color:var(--red-hi)}
+
+/* ─── PULSE ANIM ─────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.animate{animation:fadeUp .5s ease both}
+.a1{animation-delay:.05s}.a2{animation-delay:.1s}.a3{animation-delay:.15s}.a4{animation-delay:.2s}.a5{animation-delay:.25s}
+
+/* ─── RESPONSIVE ─────────────────────────── */
+@media(max-width:640px){
+  .ticker{font-size:52px}
+  .price-big{font-size:32px}
+  .tier-grid,.sp500-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .gate{grid-template-columns:1fr;gap:.5rem}
+  .gate-status{text-align:left}
+  .irr-row{grid-template-columns:130px 1fr 60px}
+  .safety-components{grid-template-columns:1fr}
+  .override{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     PAGE HEADER
+═══════════════════════════════════════════ -->
+<header class="page-header animate">
+  <div class="engine-tag">Hybrid Portfolio Architect V4.1 · DSM Engine V4.1 · Semiconductor Sector Protocol</div>
+  <div class="ticker-row">
+    <div>
+      <div class="ticker">MRVL</div>
+      <div class="ticker-name">Marvell Technology Group Ltd. · NASDAQ · Semiconductors</div>
+    </div>
+    <div class="price-block">
+      <div class="price-big">$263.47</div>
+      <div class="price-change">▼ $52.96 (−16.74%) June 5, 2026 close</div>
+      <div class="price-date">Analysis date: June 7, 2026</div>
+    </div>
+  </div>
+  <div class="meta-row">
+    <span>FG Score 67/100</span>
+    <span>S&P Credit: BBB</span>
+    <span>Market Cap: $230.5B</span>
+    <span>LT Debt/Capital: 22.6%</span>
+    <span>VL Report Age: 78 days (March 20)</span>
+    <span>Blended P/E: 81x</span>
+  </div>
+  <div class="verdict-strip">
+    <div class="verdict-pill">WAIT FOR STRIKE PRICE</div>
+    <div class="class-pill">Classification: Speculative</div>
+    <div class="breach-flag">⚠ VL High Target Breached ($210)</div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════
+     KEY DATA
+═══════════════════════════════════════════ -->
+<section class="section animate a1">
+  <div class="section-label">Key data inputs</div>
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-lbl">Entry Price</div>
+      <div class="stat-val">$263</div>
+      <div class="stat-sub">June 5 close · post −16.7% selloff</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Safety Score</div>
+      <div class="stat-val amber">5.5</div>
+      <div class="stat-sub">Below 6.0 threshold · cyclicality</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">SQ Target P/E (base)</div>
+      <div class="stat-val">26.7x</div>
+      <div class="stat-sub">vs 81x current blended P/E</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">FG Normal P/E</div>
+      <div class="stat-val">39.4x</div>
+      <div class="stat-sub">FG growth rate: 28.3%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Updated FY27 EPS</div>
+      <div class="stat-val teal">$4.00+</div>
+      <div class="stat-sub">vs VL March model $3.80 (stale)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">VL FY29–31 High</div>
+      <div class="stat-val red">$210</div>
+      <div class="stat-sub">Breached at $263 · Gate 4 mandatory</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Base Case IRR (7yr)</div>
+      <div class="stat-val amber">~4.7%</div>
+      <div class="stat-sub">Hurdle: 10% · fails at $263</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Bull Case IRR (7yr)</div>
+      <div class="stat-val teal">~11.4%</div>
+      <div class="stat-sub">XPU $10B+ realized · platform premium</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SAFETY SCORE
+═══════════════════════════════════════════ -->
+<section class="section animate a2">
+  <div class="section-label">Safety score — semiconductor protocol applied</div>
+  <div class="safety-components">
+    <div class="sc-row">
+      <div class="sc-label">Credit base (S&P BBB)</div>
+      <div class="sc-val base">+6.0</div>
+    </div>
+    <div class="sc-row">
+      <div class="sc-label">Growth bonus (div flat at $0.24)</div>
+      <div class="sc-val zero">+0.0</div>
+    </div>
+    <div class="sc-row">
+      <div class="sc-label">Zombified capital penalty</div>
+      <div class="sc-val zero">+0.0 — CLEAR</div>
+    </div>
+    <div class="sc-row">
+      <div class="sc-label">Cyclicality penalty (partial trigger)</div>
+      <div class="sc-val neg">−0.5</div>
+    </div>
+    <div class="sc-row">
+      <div class="sc-label">AI Displacement Audit</div>
+      <div class="sc-val teal">INVERSE BENEFIT</div>
+    </div>
+    <div class="sc-row">
+      <div class="sc-label">Structural Rot / Buyback flags</div>
+      <div class="sc-val zero">CLEAR</div>
+    </div>
+  </div>
+  <div class="score-final">
+    <div>
+      <div class="score-final-label">Final Safety Score</div>
+      <div style="font-size:10px;color:var(--faint);margin-top:3px">VL Price Stability 20/100 triggers partial cyclicality penalty. Failure is a protocol calibration outcome — not a business quality defect. LT Debt/Capital 22.6% and record operating cash flow confirm financial health.</div>
+    </div>
+    <div class="score-final-val">5.5</div>
+  </div>
+  <div class="callout" style="margin-top:12px">
+    <strong>Semiconductor Protocol note:</strong> The cyclicality penalty reflects VL Price Stability of 20/100 — extraordinarily low, reflecting the violent price volatility regime. This precludes LEADERSHIP classification but does not disqualify the business. Classification ceiling is <strong>SPECULATIVE</strong>. Maximum position sizing: 3–7% of total portfolio.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     PRE-VERDICT CHECKLIST
+═══════════════════════════════════════════ -->
+<section class="section animate a2">
+  <div class="section-label">Pre-verdict checklist — all 5 gates</div>
+
+  <div class="gate">
+    <div class="gate-num">Gate 1<span>Data Freshness</span></div>
+    <div>
+      <div class="gate-title">Data freshness check — ESCALATED</div>
+      <div class="gate-body">
+        VL report dated <strong>March 20, 2026 — 78 days old</strong>. Mandatory Gate 1 escalation triggered (threshold: 28 days).
+        <br><br>
+        <strong>Material post-VL developments found:</strong><br>
+        (1) Q1 FY2027 earnings May 27 — record revenue $2.418B, non-GAAP EPS $0.80, in line with VL's quarterly trajectory but with dramatically raised forward guidance<br>
+        (2) FY2027 guidance raised to ~$11.5B (+40% YoY); FY2028 guidance raised to ~$16.5B — $1.5B above prior quarter<br>
+        (3) Nvidia $2B strategic investment + Jensen Huang "next trillion-dollar company" endorsement (Computex, June 2, 2026)<br>
+        (4) Teralynx T100 (102.4 Tbps AI switch silicon) launched June 1, 2026 — not in VL model<br>
+        (5) Celestial AI + XConn acquisitions closed February 2026<br>
+        <br>
+        <strong>FG/VL divergence:</strong> VL FY27 EPS $3.80 vs FG $4.03E — 6% gap, within 25% threshold. Updated base EPS using Q1 actual $0.80 + guidance acceleration → <strong>$4.00–$4.20 FY27E base case</strong>. All modules rerun on updated inputs.
+      </div>
+    </div>
+    <div class="gate-status"><span class="badge b-red">ESCALATED</span></div>
+  </div>
+
+  <div class="gate">
+    <div class="gate-num">Gate 2<span>Segment Check</span></div>
+    <div>
+      <div class="gate-title">Segment completeness check — reviewed</div>
+      <div class="gate-body">
+        Marvell reports two primary segments. <strong>Data center: 76% of revenue</strong> ($1.833B in Q1 FY27, +27% YoY) — custom XPU/ASIC, coherent optical interconnect, PAM-DSP, 51.2T Ethernet switching. <strong>Communications &amp; other: 24%</strong> ($585M in Q1 FY27, +29% YoY) — carrier infrastructure, automotive, enterprise networking.
+        <br><br>
+        Bear case portability test: if data center disappointed at flat growth but communications performed in line with estimates, floor EPS ≈ <strong>$2.50–$2.60</strong>. Bear case does NOT collapse to zero — the business survives segment underperformance. Floor EPS anchors Module 14 bear scenario.
+      </div>
+    </div>
+    <div class="gate-status"><span class="badge b-amber">REVIEWED</span></div>
+  </div>
+
+  <div class="gate">
+    <div class="gate-num">Gate 3<span>Optionality</span></div>
+    <div>
+      <div class="gate-title">Platform optionality check — high optionality confirmed</div>
+      <div class="gate-body">
+        <strong>Core IP:</strong> Fabless semiconductor platform spanning custom XPU/ASIC design, coherent optical, PAM-DSP, and Ethernet switching — directly applicable to every AI infrastructure layer.
+        <br><br>
+        <strong>High-probability optionality (within 7-yr lock-up):</strong><br>
+        (1) Custom XPU silicon targeting >$10B by FY2029 — management guidance; HIGH (75%+)<br>
+        (2) Teralynx T100 volume production ramp mid-2027; sampling current quarter<br>
+        (3) Celestial AI co-packaged optics — $500M annualized run rate by Q4 FY2027 (HIGH probability)
+        <br><br>
+        <strong>Medium-probability:</strong> CXL/PCIe scale-up architecture attach as GPU cluster density increases.
+        <br><br>
+        TAM: AI networking estimated $90B by end of decade. Platform premium of 15% applied to SQ Target P/E in bull scenario only.
+      </div>
+    </div>
+    <div class="gate-status"><span class="badge b-teal">HIGH OPTIONALITY</span></div>
+  </div>
+
+  <div class="gate">
+    <div class="gate-num">Gate 4<span>Steel Man</span></div>
+    <div>
+      <div class="gate-title">Bull case steel man — see full engagement table below</div>
+      <div class="gate-body">Mandatory for WAIT verdict given VL High Target breach. One full concession + two partial concessions → Override 4 triggered. Working verdict upgraded to WAIT FOR STRIKE minimum.</div>
+    </div>
+    <div class="gate-status"><span class="badge b-amber">1 CONCEDED</span></div>
+  </div>
+
+  <div class="gate">
+    <div class="gate-num">Gate 5<span>Strike Price</span></div>
+    <div>
+      <div class="gate-title">Strike price calibration — three-tier table below</div>
+      <div class="gate-body">Current price $263.47 sits above all three tiers. Margin of Safety entry confirmed at $155–$175 producing ≥10% base IRR. Strike alerts set at $240 (Platform breach) and $215 (Speculative entry).</div>
+    </div>
+    <div class="gate-status"><span class="badge b-amber">SEE BELOW</span></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     MODULE 13 — SQ GOVERNOR
+═══════════════════════════════════════════ -->
+<section class="section animate a3">
+  <div class="section-label">Module 13 — SQ Valuation Governor</div>
+  <table class="dsm-table">
+    <thead>
+      <tr>
+        <th>Input</th>
+        <th>Value</th>
+        <th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>VL Quality Score (scaled 0–20)</td>
+        <td class="num">~10.0</td>
+        <td>Financial Strength B++, Safety 3, Timeliness 3</td>
+      </tr>
+      <tr>
+        <td>FG Quality Score (scaled 0–20)</td>
+        <td class="num">13.4</td>
+        <td>FG Score 67/100 → 13.4/20</td>
+      </tr>
+      <tr>
+        <td>Quality Score average</td>
+        <td class="num">11.7</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td>Growth (G) — updated base</td>
+        <td class="num">26%</td>
+        <td>VL 26% EPS CAGR; mgmt. FY27/28 guidance supports this level</td>
+      </tr>
+      <tr>
+        <td>Yield (Y)</td>
+        <td class="num">0.09%</td>
+        <td>Token dividend — effectively zero in formula</td>
+      </tr>
+      <tr>
+        <td>SQ Formula: [11.7 + (1.6 × 26.09)] / 2</td>
+        <td class="num" style="color:var(--amber-hi);font-weight:500">26.7x</td>
+        <td>Base case target P/E</td>
+      </tr>
+      <tr>
+        <td>Rule 9.1 MAV cap test</td>
+        <td>N/A</td>
+        <td>EPS growth &gt;5% — no cap applied</td>
+      </tr>
+      <tr>
+        <td>Platform premium (Gate 3 — bull scenario only)</td>
+        <td class="num">+15%</td>
+        <td>High-probability optionality confirmed within lock-up horizon</td>
+      </tr>
+      <tr>
+        <td>Bull SQ Target P/E</td>
+        <td class="num" style="color:var(--teal-hi);font-weight:500">30.7x</td>
+        <td>26.7x × 1.15; applied to bull EPS scenario only</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout info" style="margin-top:12px">
+    <strong>Valuation tension:</strong> Blended P/E at 81x is 3× the SQ formula result of 26.7x and 2× FG's Normal P/E of 39.4x. This gap is the central analytical tension of the report. The SQ formula does not pay for narrative or momentum — only quality-adjusted forward growth. The market is currently paying a 200% premium to disciplined DSM valuation.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     MODULE 14 — BACK-CALC
+═══════════════════════════════════════════ -->
+<section class="section animate a3">
+  <div class="section-label">Module 14 — SQ 2033 Back-Calc (4 scenarios) · entry $263.47</div>
+
+  <div class="callout danger" style="margin-bottom:1rem">
+    <strong>VL High Target Breach:</strong> Current price $263.47 exceeds VL 2029–31 High of $210. Gate 4 Steel Man mandatory. SQ Back-Calc run at current entry price.
+  </div>
+
+  <table class="dsm-table" style="margin-bottom:1.5rem">
+    <thead>
+      <tr>
+        <th>Scenario</th>
+        <th>FY33 EPS Est.</th>
+        <th>P/E Applied</th>
+        <th>FY33 Price</th>
+        <th>7-yr IRR</th>
+        <th>Hurdle</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge b-gray">VL Conservative</span></td>
+        <td class="num">$8.80E</td>
+        <td class="num">20.0x (VL avg)</td>
+        <td class="num">$176</td>
+        <td class="num" style="color:var(--red-hi)">~−6.0%</td>
+        <td><span class="badge b-red">FAIL</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">SQ Updated Base</span></td>
+        <td class="num">$13.50E</td>
+        <td class="num">26.7x (SQ formula)</td>
+        <td class="num">$360</td>
+        <td class="num" style="color:var(--amber-hi)">~4.7%</td>
+        <td><span class="badge b-red">FAIL</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-red">Bear (floor EPS)</span></td>
+        <td class="num">$6.50E</td>
+        <td class="num">18.0x (trough)</td>
+        <td class="num">$117</td>
+        <td class="num" style="color:var(--red-hi)">~−11.0%</td>
+        <td><span class="badge b-red">FAIL</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-teal">Bull (optionality)</span></td>
+        <td class="num">$18.00E</td>
+        <td class="num">30.7x (SQ + 15%)</td>
+        <td class="num">$553</td>
+        <td class="num" style="color:var(--teal-hi)">~11.4%</td>
+        <td><span class="badge b-teal">PASS</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-bottom:.4rem;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)">IRR vs 10% hurdle — entry $263.47</div>
+  <div class="irr-row">
+    <div class="irr-label">VL Conservative</div>
+    <div class="irr-track">
+      <div class="irr-fill" style="width:2%;background:var(--red)"></div>
+      <div class="hurdle-marker"></div>
+    </div>
+    <div class="irr-val" style="color:var(--red-hi)">−6.0%</div>
+  </div>
+  <div class="irr-row">
+    <div class="irr-label">SQ Updated Base</div>
+    <div class="irr-track">
+      <div class="irr-fill" style="width:41%;background:var(--amber)"></div>
+      <div class="hurdle-marker"></div>
+    </div>
+    <div class="irr-val" style="color:var(--amber-hi)">4.7%</div>
+  </div>
+  <div class="irr-row">
+    <div class="irr-label">Bear (floor EPS)</div>
+    <div class="irr-track">
+      <div class="irr-fill" style="width:2%;background:var(--red)"></div>
+      <div class="hurdle-marker"></div>
+    </div>
+    <div class="irr-val" style="color:var(--red-hi)">−11.0%</div>
+  </div>
+  <div class="irr-row">
+    <div class="irr-label">Bull (optionality)</div>
+    <div class="irr-track">
+      <div class="irr-fill" style="width:100%;background:var(--teal)"></div>
+      <div class="hurdle-marker"></div>
+    </div>
+    <div class="irr-val" style="color:var(--teal-hi)">11.4%</div>
+  </div>
+  <div style="font-size:10px;color:var(--faint);margin-top:.5rem">▲ Hurdle marker at 10%. Bull scenario is the only pass. Classification: SPECULATIVE (IRR clears hurdle in bull case only).</div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     STEEL MAN / ADVERSARIAL ANALYST
+═══════════════════════════════════════════ -->
+<section class="section animate a4">
+  <div class="section-label">Gate 4 — Steel Man · Adversarial Analyst engagement</div>
+  <div class="sm-table-wrap">
+    <table class="sm-table">
+      <thead>
+        <tr>
+          <th style="width:28%">Steel Man argument</th>
+          <th style="width:14%">Source</th>
+          <th style="width:42%">Adversarial counterpoint</th>
+          <th style="width:16%">Conceded?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Custom XPU silicon is a secular, not cyclical driver. Revenue grew from zero to $1.5B in FY25 with $10B+ target by FY29. Hyperscaler ASIC programs carry 18–24 month switching costs — this is sticky, recurring revenue, not a one-cycle event.</td>
+          <td>Mgmt. Q1 FY27 earnings call (May 27, 2026); Reuters confirmed $10B+ FY29 custom silicon target</td>
+          <td>Conceded as structurally valid — ASIC switching costs are real. However: custom silicon margins are structurally lower than merchant silicon. Revenue growth does NOT linearly translate to EPS growth. The bear case at $263 is not "XPU fails" — it is "XPU succeeds but at 28% non-GAAP gross margin while the market applies 40x, not 81x." Revenue success alone does not justify current multiple.</td>
+          <td><span class="badge b-amber">PARTIAL</span></td>
+        </tr>
+        <tr>
+          <td>Nvidia's $2B investment and Jensen Huang's "next trillion-dollar company" endorsement at Computex validates the platform thesis. This is a binding $2B capital commitment, not a promotional statement — Nvidia's incentives are aligned.</td>
+          <td>Computex June 2, 2026 keynote; Nvidia 8-K filing confirming $2B investment; CNBC, Reuters confirmation</td>
+          <td>Conceded that the investment is strategically meaningful. Counter: Nvidia is also a potential competitor in networking silicon. The $2B investment represents &lt;1% of MRVL's $230B market cap — it is financially trivial as equity price support. Strategic alignment ≠ valuation support. The endorsement may be as much about Nvidia ensuring supply-chain redundancy as genuine equity conviction.</td>
+          <td><span class="badge b-amber">PARTIAL</span></td>
+        </tr>
+        <tr>
+          <td>VL's model is structurally stale — the March 20 report predates Q1 FY2027 earnings, the Computex partnership, the FY2028 guidance raise to $16.5B, and the Teralynx T100 launch. The $210 VL High Target reflects an outdated business model, not the current one. Dismissing MRVL based on VL's stale ceiling would be the same error that triggered the GLW V1 audit revision.</td>
+          <td>VL report confirmed dated March 20 (78 days old); SEC 8-K May 27, 2026; Computex June 2, 2026</td>
+          <td><strong>FULLY CONCEDED.</strong> VL's model is confirmed structurally incomplete relative to post-March 2026 disclosures. An analyst relying solely on the VL March 20 report would have the wrong EPS base ($3.80 vs. $4.00+) and the wrong price ceiling ($210 vs. updated strike tiers). This is a direct Gate 1 escalation trigger. The VL model has been updated accordingly before issuing any verdict.</td>
+          <td><span class="badge b-teal">CONCEDED</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:1.25rem;margin-bottom:1rem;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint)">Adversarial Analyst — Symmetry test: bear case weaknesses</div>
+
+  <div class="aa-entry">
+    <div class="aa-entry-title">Bear weakness 1 — the "overvalued" thesis has been consistently wrong</div>
+    <div class="aa-entry-body">MRVL appeared overvalued at $40, at $100, at $180, and at $210. At each level a mean-reversion argument was mathematically correct but directionally useless. A business growing EPS at 80%+ YoY (FY26 actuals) that is winning customer programs faster than analyst estimates can sustain multiple expansion longer than a DSM bear case will tolerate. The AA cannot ignore that valuation-based SELL arguments on MRVL have a consistent 3-year track record of being wrong. This does not change the DSM strike discipline — but it is an explicit bear case weakness that must be stated.</div>
+  </div>
+  <div class="aa-entry">
+    <div class="aa-entry-title">Bear weakness 2 — the custom silicon moat may be understated by traditional metrics</div>
+    <div class="aa-entry-body">VL Earnings Predictability of 55/100 reflects the historical MRVL with consumer storage and carrier exposure. The current MRVL is predominantly a custom ASIC + AI interconnect business. The relevant peer comparison is Broadcom's custom silicon franchise, which commands 25–35x on forward earnings. If the XPU trajectory is believed, the SQ base P/E of 26.7x may be the understatement, not the overstatement. The platform premium applied in the bull scenario (30.7x) may itself be conservative for a business with confirmed multi-hyperscaler design wins.</div>
+  </div>
+
+  <div class="callout" style="margin-top:1rem">
+    <strong>Override 4 triggered:</strong> 1 full concession + 2 partial concessions. Working verdict upgraded from potential SELL/AVOID (VL breach) to WAIT FOR STRIKE PRICE minimum. Override 7 also applied — VL model documented as structurally incomplete, strike recalculated on updated EPS base.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     STRIKE PRICE TIERS
+═══════════════════════════════════════════ -->
+<section class="section animate a4">
+  <div class="section-label">Gate 5 — Three-tier strike price calibration</div>
+
+  <div class="callout danger" style="margin-bottom:1rem">
+    <strong>Current price $263.47 sits above all three tiers.</strong> No new capital warranted. Set alert at $240 (Platform tier breach) and $215 (Speculative entry).
+  </div>
+
+  <div class="tier-grid">
+    <div class="tier mos">
+      <div class="tier-tag">Tier I — Margin of Safety</div>
+      <div class="tier-price">$155–$175</div>
+      <div class="tier-irr">Base IRR ≥10% confirmed · requires −34% to −41% pullback</div>
+      <div class="tier-detail">
+        <strong>Basis:</strong> SQ base P/E 26.7x × FY27E $4.00 forward EPS, discounted to entry level that produces ≥10% 7-year IRR against $360 FY33 target price.
+      </div>
+      <div class="tier-trigger">
+        <div class="tier-trigger-lbl">Upward revision triggers</div>
+        <div class="tier-trigger-body">FY27 EPS ≥$4.20 confirmed, XPU program milestone announced, new tier-1 hyperscaler design win</div>
+        <div class="tier-trigger-lbl" style="margin-top:.5rem">Downward revision triggers</div>
+        <div class="tier-trigger-body">Data center capex pause, hyperscaler in-house silicon shift, gross margin compression below 57%</div>
+      </div>
+    </div>
+    <div class="tier spec">
+      <div class="tier-tag">Tier II — Speculative Entry</div>
+      <div class="tier-price">$175–$215</div>
+      <div class="tier-irr">Base IRR ~7–9% · Bull IRR ≥10% · requires −18% to −34% pullback</div>
+      <div class="tier-detail">
+        <strong>Basis:</strong> SQ base P/E at updated EPS. Bull IRR clears hurdle; base case near threshold. Appropriate for 3–5% position sizing as a speculative entry.
+      </div>
+      <div class="tier-trigger">
+        <div class="tier-trigger-lbl">Upward revision triggers</div>
+        <div class="tier-trigger-body">FY28 guidance confirmed at $16.5B+, Teralynx T100 design wins announced, co-packaged optics ramp confirmed</div>
+        <div class="tier-trigger-lbl" style="margin-top:.5rem">Downward revision triggers</div>
+        <div class="tier-trigger-body">Custom silicon gross margin miss, multiple derating from AI capex slowdown, competitive ASIC entry</div>
+      </div>
+    </div>
+    <div class="tier platform">
+      <div class="tier-tag">Tier III — Platform Entry (max)</div>
+      <div class="tier-price">$215–$240</div>
+      <div class="tier-irr">Bull IRR ~10% · maximum warranted given confirmed optionality · requires −9% to −18%</div>
+      <div class="tier-detail">
+        <strong>Basis:</strong> SQ bull P/E 30.7x × FY27E $4.20 (high end). Maximum price at which new capital is warranted given confirmed high-probability optionality within the lock-up horizon. Platform premium justified by XPU $10B+ FY29 target, Celestial AI CPO ramp, and Nvidia partnership depth.
+      </div>
+      <div class="tier-trigger">
+        <div class="tier-trigger-lbl">Upward revision triggers</div>
+        <div class="tier-trigger-body">XPU $10B FY29 target reaffirmed ahead of schedule, new hyperscaler program beyond current roster announced</div>
+        <div class="tier-trigger-lbl" style="margin-top:.5rem">Downward revision triggers</div>
+        <div class="tier-trigger-body">Nvidia in-sourcing announcement for networking, meaningful margin deterioration, AI infrastructure spending pause</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     S&P 500 INCLUSION
+═══════════════════════════════════════════ -->
+<section class="section animate a4">
+  <div class="section-label">S&P 500 inclusion — DSM impact assessment (effective June 22, 2026)</div>
+
+  <div style="background:var(--bg3);border:1px solid var(--border);padding:1rem;margin-bottom:1rem">
+    <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:.5rem">What index inclusion does and does NOT change</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.75">The DSM verdict does not change based on index mechanics. Inclusion creates approximately $4–6B of forced buying from passive index funds effective June 22. This demand is price-insensitive and time-constrained. It does <strong style="color:var(--text)">not</strong> change MRVL's EPS trajectory, competitive position, or 7-year IRR at $263. The stock surged ~6% after-hours June 5 on the announcement before closing down 16.74% as broader semiconductor names sold off. The forced-buying catalyst is known and partially priced.</div>
+  </div>
+
+  <div class="sp500-grid">
+    <div class="sp500-side bull">
+      <div class="sp500-side-title">Bullish DSM implication</div>
+      <div class="sp500-side-body">Any pullback toward the strike zone between now and June 22 will be partially cushioned by anticipated forced buying — do not interpret a bounce as fundamental improvement. If the strike is triggered after June 22 on a subsequent broad-market selloff, the passive index floor will be more durable. Post-inclusion passive holders won't sell on valuation grounds, providing a permanent structural bid at scale. The profitability milestone required for inclusion (four trailing quarters of GAAP profit) is also a genuine business quality checkpoint.</div>
+    </div>
+    <div class="sp500-side bear">
+      <div class="sp500-side-title">Bearish DSM implication</div>
+      <div class="sp500-side-body">The announcement was already priced by the market — any investor buying at $263+ specifically to front-run June 22 forced buying is chasing a known, disclosed catalyst. DSM strictly prohibits capital deployment above all three strike tiers regardless of near-term mechanical demand. The forced buying window will likely pull the stock back to or above current levels post-June 22, making the strike zones harder to reach. Index inclusion is not a fundamental re-rating event. Do not interpret "joining S&P 500" as a buy signal at current prices.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     TRI-LINE AUDIT
+═══════════════════════════════════════════ -->
+<section class="section animate a5">
+  <div class="section-label">Tri-Line Audit — Engine · Friction · Exit</div>
+
+  <div class="tri-line">
+    <div class="tri-line-header">
+      <span class="tri-line-tag tl-engine">ENGINE</span>
+      <span class="badge b-teal">Quality confirmed</span>
+    </div>
+    <div class="tri-line-body">
+      Marvell is a legitimate AI infrastructure platform, not a momentum story masquerading as a business. Custom XPU silicon, coherent optical interconnect, and 51.2T switching are foundational layers of the hyperscaler AI stack. The Celestial AI (co-packaged optics) acquisition and Teralynx T100 launch confirm product roadmap depth beyond the VL model. FY25 non-GAAP EPS grew 81% — roughly twice revenue growth — demonstrating genuine operating leverage. The Nvidia $2B partnership is a binding business relationship, not an endorsement tweet. <strong>This is a quality business with a real secular growth driver.</strong> The DSM verdict is not a judgment on the business — it is a judgment on the price.
+    </div>
+  </div>
+
+  <div class="tri-line">
+    <div class="tri-line-header">
+      <span class="tri-line-tag tl-friction">FRICTION</span>
+      <span class="badge b-red">Vertical Wall active</span>
+    </div>
+    <div class="tri-line-body">
+      The Vertical Wall is severe. Price CAGR (36.4% over the 7-year window) has dramatically outpaced EPS CAGR (18.2%) — the definition of the DSM Vertical Wall signal. Blended P/E at 81x is 3× the SQ formula result of 26.7x and 2× FG Normal P/E of 39.4x. <strong>The stock has tripled in 2026 alone.</strong> The S&P 500 inclusion forced-buying dynamic adds near-term price support but zero fundamental value. Safety Score at 5.5 falls below the 6.0 LEADERSHIP floor. VL High Target was already breached before June. All three DSM strike tiers are below current price. This is the definition of paying for perfection — any execution miss, margin disappointment, or AI capex pause produces violent multiple compression. VL Price Stability at 20/100 quantifies exactly how violent those moves can be.
+    </div>
+  </div>
+
+  <div class="tri-line">
+    <div class="tri-line-header">
+      <span class="tri-line-tag tl-exit">EXIT</span>
+      <span class="badge b-amber">Wait for strike</span>
+    </div>
+    <div class="tri-line-body">
+      The 7-year IRR at $263.47 clears 10% only in the bull scenario (~11.4%). The base case produces ~4.7%. The VL conservative case produces capital loss. <strong>This is not a retirement portfolio entry point under DSM discipline.</strong> Set three-tier strike alerts. Do not chase the S&P 500 inclusion catalyst. Revisit on a pullback to $240 (Platform tier breach) or ideally $175–$215 (Speculative/MoS range). If the AI capex cycle delivers as management guides, the business will be worth substantially more in 2033. But only if you are not overpaying today. The most expensive mistake in investing is paying full price for a business that delivers exactly what it promised.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     OVERRIDE LOG
+═══════════════════════════════════════════ -->
+<section class="section animate a5">
+  <div class="section-label">Override log</div>
+
+  <div class="override">
+    <div class="override-tag">Override 1</div>
+    <div class="override-body"><strong>Material post-VL announcement.</strong> Triggered. Q1 FY2027 earnings (May 27) + FY2027/2028 guidance raise + Nvidia $2B investment + Teralynx T100 launch all post-date VL March 20 report. EPS model updated to $4.00+ FY27E base, $4.20 bull. Modules 13 and 14 rerun on updated inputs before verdict issued.</div>
+  </div>
+  <div class="override">
+    <div class="override-tag">Override 4</div>
+    <div class="override-body"><strong>Gate 4 Steel Man: 1 full + 2 partial concessions.</strong> Working verdict upgraded from potential SELL/AVOID (VL breach) to WAIT FOR STRIKE PRICE minimum. Gate 3 high-probability optionality confirmed — platform premium applied to bull scenario SQ P/E only.</div>
+  </div>
+  <div class="override">
+    <div class="override-tag">Override 7</div>
+    <div class="override-body"><strong>VL High Target Breach + Steel Man concessions.</strong> Current price $263 exceeds VL 2029–31 High of $210. Gate 4 produced 1 full concession (VL model confirmed stale) and 2 partials. Verdict revised to WAIT FOR STRIKE with updated strike tiers reflecting post-Gate 1–3 EPS model. VL model documented as structurally incomplete relative to post-March 2026 disclosures.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     VERDICT BOX
+═══════════════════════════════════════════ -->
+<section class="section animate a5">
+  <div style="border:1px solid var(--amber);background:var(--amber-lo);padding:2rem;text-align:center">
+    <div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin-bottom:.75rem">DSM Engine V4.1 — Unified Verdict</div>
+    <div style="font-family:var(--display);font-size:52px;letter-spacing:.08em;color:var(--amber-hi);line-height:1;margin-bottom:.75rem">WAIT FOR STRIKE PRICE</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:1.5rem;line-height:1.8">
+      Classification: <span style="color:var(--text)">SPECULATIVE</span> &nbsp;·&nbsp;
+      Safety Score: <span style="color:var(--red-hi)">5.5 (below 6.0 floor)</span> &nbsp;·&nbsp;
+      IRR clears hurdle: <span style="color:var(--text)">Bull scenario only</span>
+    </div>
+    <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap">
+      <div style="background:var(--teal-lo);border:1px solid var(--teal);padding:.5rem 1.25rem">
+        <div style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:.25rem">Margin of Safety</div>
+        <div style="font-family:var(--display);font-size:24px;color:var(--teal-hi)">$155–$175</div>
+        <div style="font-size:10px;color:var(--faint)">Base IRR ≥10%</div>
+      </div>
+      <div style="background:var(--amber-lo);border:1px solid var(--amber);padding:.5rem 1.25rem">
+        <div style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-bottom:.25rem">Speculative Entry</div>
+        <div style="font-family:var(--display);font-size:24px;color:var(--amber-hi)">$175–$215</div>
+        <div style="font-size:10px;color:var(--faint)">Bull IRR ≥10%</div>
+      </div>
+      <div style="background:var(--blue-lo);border:1px solid var(--blue);padding:.5rem 1.25rem">
+        <div style="font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-hi);margin-bottom:.25rem">Platform Entry (max)</div>
+        <div style="font-family:var(--display);font-size:24px;color:var(--blue-hi)">$215–$240</div>
+        <div style="font-size:10px;color:var(--faint)">Optionality premium applied</div>
+      </div>
+    </div>
+    <div style="margin-top:1.25rem;font-size:10px;color:var(--faint)">Current price $263.47 sits above all three tiers. Set alerts at $240 and $215. No new capital warranted at current levels.</div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     DISCLAIMER
+═══════════════════════════════════════════ -->
+<div class="disclaimer">
+  <div class="disclaimer-title">Investment Disclaimer</div>
+  <div class="disclaimer-body">
+    This analysis was produced by the Hybrid Portfolio Architect V4.1 / DSM Engine V4.1 for informational and personal research purposes only. It does not constitute investment advice, a solicitation, or a recommendation to buy or sell any security. All projections, IRR estimates, EPS scenarios, and strike price tiers are based on publicly available data from FastGraphs, Value Line, SEC filings, and press releases current as of June 7, 2026, and are subject to change without notice. Actual investment results may differ materially from any projections presented here. Past performance is not indicative of future results. The VL report referenced is dated March 20, 2026 (78 days prior to the analysis date); readers should verify all data against current sources before making any investment decision. Always consult a qualified financial advisor before making investment decisions. The DSM Engine is a proprietary personal portfolio management framework and should not be relied upon as professional investment advice.
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════ -->
+<footer class="page-footer">
+  <div class="footer-brand">DSM ENGINE V4.1</div>
+  <div class="footer-meta">
+    MRVL · Analysis Date June 7, 2026 · Target Horizon 2033<br>
+    Hybrid Portfolio Architect V4.1 · Semiconductor Sector Protocol
+  </div>
+</footer>
+
+</body>
+</html>
